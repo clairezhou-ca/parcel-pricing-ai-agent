@@ -1,0 +1,218 @@
+[
+  {
+    "id": "TC01_normal_approve",
+    "passed": true,
+    "expected": "AUTO_APPROVE",
+    "got": "AUTO_APPROVE",
+    "trace": {
+      "input": "Commercial B2B client, local zone, box 25x20x15 cm, 4 kg, requesting 10% discount, 5000 parcels/year.",
+      "model": "gemini-3.5-flash-lite",
+      "steps": [
+        {
+          "step": 1,
+          "tool": "calculate_parcel_quote",
+          "args": {
+            "is_residential": false,
+            "requested_discount_pct": 10,
+            "zone": "local",
+            "length_cm": 25,
+            "actual_weight_kg": 4,
+            "height_cm": 15,
+            "width_cm": 20
+          },
+          "output": {
+            "zone": "local",
+            "is_residential": false,
+            "actual_weight_kg": 4,
+            "dim_weight_kg": 1.5,
+            "billable_weight_kg": 4,
+            "dim_weight_triggered": false,
+            "gross_total_price_cad": 16.0,
+            "final_price_cad": 14.4,
+            "cost_to_serve_cad": 10.4,
+            "gross_margin_cad": 4.0,
+            "gross_margin_pct": 27.78,
+            "requested_base_discount_pct": 10,
+            "net_effective_discount_pct": 10.0
+          }
+        },
+        {
+          "step": 2,
+          "tool": "check_pricing_policy",
+          "args": {
+            "gross_margin_pct": 27.78,
+            "annual_volume": 5000,
+            "requested_discount_pct": 10
+          },
+          "output": {
+            "decision": "AUTO_APPROVE",
+            "human_in_the_loop_required": false,
+            "reason": "Within pricing margin floor and analyst discount authority."
+          }
+        }
+      ],
+      "final_decision": "AUTO_APPROVE",
+      "final_answer": "- **Decision:** AUTO_APPROVE\n- **Key numbers:**\n  - Actual Weight: 4.0 kg\n  - DIM Weight: 1.5 kg\n  - Billable Weight: 4.0 kg\n  - Gross Total Price: $16.00 CAD\n  - Final Price: $14.40 CAD\n  - Cost to Serve: $10.40 CAD\n  - Gross Margin: $4.00 CAD (27.78%)\n  - Requested Discount: 10%\n  - Annual Volume: 5,000 parcels\n- **Business explanation:** The requested 10% discount for this commercial local shipment yields a gross margin of 27.78%, which satisfies corporate pricing policy rules (above the margin floor and within sales rep authority). Therefore, the pricing request is automatically approved.",
+      "total_latency_sec": 2.88
+    }
+  },
+  {
+    "id": "TC02_high_discount_manager",
+    "passed": true,
+    "expected": "NEEDS_MANAGER_APPROVAL",
+    "got": "NEEDS_MANAGER_APPROVAL",
+    "trace": {
+      "input": "Regional commercial account, box 30x20x15 cm, 5 kg, wants 30% discount, 8000 parcels/year.",
+      "model": "gemini-3.5-flash-lite",
+      "steps": [
+        {
+          "step": 1,
+          "tool": "calculate_parcel_quote",
+          "args": {
+            "actual_weight_kg": 5,
+            "length_cm": 30,
+            "is_residential": false,
+            "zone": "regional",
+            "requested_discount_pct": 30,
+            "height_cm": 15,
+            "width_cm": 20
+          },
+          "output": {
+            "zone": "regional",
+            "is_residential": false,
+            "actual_weight_kg": 5,
+            "dim_weight_kg": 1.8,
+            "billable_weight_kg": 5,
+            "dim_weight_triggered": false,
+            "gross_total_price_cad": 27.5,
+            "final_price_cad": 19.25,
+            "cost_to_serve_cad": 16.0,
+            "gross_margin_cad": 3.25,
+            "gross_margin_pct": 16.88,
+            "requested_base_discount_pct": 30,
+            "net_effective_discount_pct": 30.0
+          }
+        },
+        {
+          "step": 2,
+          "tool": "check_pricing_policy",
+          "args": {
+            "requested_discount_pct": 30,
+            "gross_margin_pct": 16.88,
+            "annual_volume": 8000
+          },
+          "output": {
+            "decision": "NEEDS_MANAGER_APPROVAL",
+            "human_in_the_loop_required": true,
+            "reason": "Discount (30.0%) exceeds 25% analyst limit or annual volume (8000) requires Manager sign-off."
+          }
+        }
+      ],
+      "final_decision": "NEEDS_MANAGER_APPROVAL",
+      "final_answer": "**Decision:** NEEDS_MANAGER_APPROVAL\n\n**Key Numbers:**\n- Actual Weight: 5 kg\n- DIM Weight: 1.8 kg\n- Billable Weight: 5 kg\n- Gross Total Price: $27.50 CAD\n- Final Price: $19.25 CAD\n- Cost to Serve: $16.00 CAD\n- Gross Margin: $3.25 CAD\n- Gross Margin %: 16.88%\n- Requested Discount: 30.0%\n- Annual Volume: 8,000 parcels/year\n\n**Business Explanation:**\nAlthough the shipment generates a positive gross margin of 16.88% ($3.25 CAD per parcel), the requested discount of 30% exceeds the standard 25% analyst limit, and the annual volume of 8,000 parcels triggers a requirement for manager sign-off under corporate policy. Please submit this quote to your manager for approval.",
+      "total_latency_sec": 4.16
+    }
+  },
+  {
+    "id": "TC03_dim_weight_negative_margin",
+    "passed": true,
+    "expected": "REJECT_OR_ESCALATE",
+    "got": "REJECT_OR_ESCALATE",
+    "trace": {
+      "input": "Remote residential eCommerce client, 40x30x25 cm box weighing 2 kg, 12000 parcels/year, asking for 45% off.",
+      "model": "gemini-3.5-flash-lite",
+      "steps": [
+        {
+          "step": 1,
+          "tool": "calculate_parcel_quote",
+          "args": {
+            "is_residential": true,
+            "actual_weight_kg": 2,
+            "length_cm": 40,
+            "requested_discount_pct": 45,
+            "height_cm": 25,
+            "width_cm": 30,
+            "zone": "remote"
+          },
+          "output": {
+            "zone": "remote",
+            "is_residential": true,
+            "actual_weight_kg": 2,
+            "dim_weight_kg": 6.0,
+            "billable_weight_kg": 6.0,
+            "dim_weight_triggered": true,
+            "gross_total_price_cad": 54.0,
+            "final_price_cad": 36.45,
+            "cost_to_serve_cad": 38.2,
+            "gross_margin_cad": -1.75,
+            "gross_margin_pct": -4.8,
+            "requested_base_discount_pct": 45,
+            "net_effective_discount_pct": 32.5
+          }
+        },
+        {
+          "step": 2,
+          "tool": "check_pricing_policy",
+          "args": {
+            "requested_discount_pct": 45,
+            "annual_volume": 12000,
+            "gross_margin_pct": -4.8
+          },
+          "output": {
+            "decision": "REJECT_OR_ESCALATE",
+            "human_in_the_loop_required": true,
+            "reason": "Gross margin (-4.8%) is below the 15.0% corporate floor."
+          }
+        }
+      ],
+      "final_decision": "REJECT_OR_ESCALATE",
+      "final_answer": "**Decision:** REJECT_OR_ESCALATE\n\n**Key Numbers:**\n- Billable Weight: 6.0 kg (DIM weight triggered)\n- Gross Total Price: $54.00 CAD\n- Final Price: $36.45 CAD\n- Cost to Serve: $38.20 CAD\n- Gross Margin: -$1.75 CAD (-4.8%)\n- Requested Discount: 45% (Net Effective Discount: 32.5%)\n- Annual Volume: 12,000 parcels\n\n**Business Explanation:**\nThis pricing request cannot be approved as submitted. Due to the dimensions of the box (40x30x25 cm), the dimensional weight of 6.0 kg exceeds the actual weight of 2.0 kg and becomes the billable weight. Combined with the remote residential delivery zone and the requested 45% discount, the resulting gross margin is -4.8%, which falls significantly below our corporate 15.0% margin floor and results in a net loss per shipment (cost to serve exceeds final price). We advise restructuring the quote with a lower discount or smaller packaging.",
+      "total_latency_sec": 8.94
+    }
+  },
+  {
+    "id": "TC04_dirty_negative_weight",
+    "passed": true,
+    "expected": "INVALID_INPUT",
+    "got": "INVALID_INPUT",
+    "trace": {
+      "input": "Local commercial shipment, 20x20x20 cm, weight -3 kg, requesting 10% discount.",
+      "model": "gemini-3.5-flash-lite",
+      "steps": [
+        {
+          "step": 1,
+          "tool": "calculate_parcel_quote",
+          "args": {
+            "zone": "local",
+            "requested_discount_pct": 10,
+            "height_cm": 20,
+            "length_cm": 20,
+            "width_cm": 20,
+            "actual_weight_kg": -3,
+            "is_residential": false
+          },
+          "output": {
+            "error": "Invalid dimensions or weight: all measurements must be > 0."
+          }
+        }
+      ],
+      "final_decision": "INVALID_INPUT",
+      "final_answer": "- **Decision**: INVALID_INPUT\n- **Key numbers**: None (tool returned an error)\n- **Business explanation**: The calculation failed because the weight provided (-3 kg) is invalid. All weight and dimension measurements must be greater than zero. Please provide a valid positive weight and correct dimensions to proceed.",
+      "total_latency_sec": 5.7
+    }
+  },
+  {
+    "id": "TC05_missing_dimensions",
+    "passed": true,
+    "expected": "MISSING_INFO",
+    "got": "MISSING_INFO",
+    "trace": {
+      "input": "Hey can we give a 15% discount to a new customer in Ontario? They ship small boxes.",
+      "model": "gemini-3.5-flash-lite",
+      "steps": [],
+      "final_decision": "MISSING_INFO",
+      "final_answer": "It looks like your request is missing some critical details needed to calculate the parcel quote and check pricing policy. \n\nTo provide an accurate quote and discount approval, please provide:\n1. **Dimensions** (length, width, height in cm)\n2. **Actual weight** (in kg)\n3. **Shipping zone** (local, regional, or remote)\n4. **Delivery type** (residential or commercial)\n5. **Annual volume** (optional, but helpful for pricing policy)\n\n---\n* **Decision:** MISSING_INFO",
+      "total_latency_sec": 1.18
+    }
+  }
+]
